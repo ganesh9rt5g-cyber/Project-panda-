@@ -62,12 +62,11 @@ jobs:
       - name: Build PANDU MOBILE APK
         shell: bash
         run: |
-          if [ -f ./gradlew ]; then
+          if [ -f ./gradlew ] && [ -f ./gradle/wrapper/gradle-wrapper.jar ]; then
             chmod +x ./gradlew
             ./gradlew assembleDebug --no-daemon --stacktrace
           else
-            echo "gradlew not found in root, running system gradle..."
-            ls -la
+            echo "gradlew or gradle-wrapper.jar missing, falling back to system gradle..."
             gradle assembleDebug --no-daemon --stacktrace
           fi
 
@@ -90,4 +89,3 @@ jobs:
           path: ${{ steps.find_apk.outputs.apk_path }}
           if-no-files-found: error
           retention-days: 30
-          
