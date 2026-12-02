@@ -1,0 +1,93 @@
+name: Build PANDU MOBILE APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+
+jobs:
+  build-apk:
+    name: Build Installable Debug APK
+    runs-on: ubuntu-latest
+
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install Android SDK packages and accept licenses
+        shell: bash
+        run: |
+          set +o pipefail
+          SDKMANAGER="/usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="/usr/local/lib/android/sdk/cmdline-tools/16.0/bin/sdkmanager"
+          fi
+          (yes || true) | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          (yes || true) | "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0" || true
+          set -o pipefail
+
+      - name: Prepare debug.keystore for debugConfig signing
+        shell: bash
+        run: |
+          if [ ! -f debug.keystore ]; then
+            if [ -f debug.keystore.base64 ]; then
+              base64 -d debug.keystore.base64 > debug.keystore
+            else
+              keytool -genkeypair -v -keystore debug.keystore \
+                -storepass android -alias androiddebugkey -keypass android \
+                -keyalg RSA -keysize 2048 -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
+          fi
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build PANDU MOBILE APK
+        shell: bash
+        run: |
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug --no-daemon --stacktrace
+          else
+            echo "gradlew not found in root, running system gradle..."
+            ls -la
+            gradle assembleDebug --no-daemon --stacktrace
+          fi
+
+      - name: Locate built APK
+        shell: bash
+        id: find_apk
+        run: |
+          APK_PATH=$(find . -name "*.apk" -path "*debug*" | head -n 1)
+          if [ -z "$APK_PATH" ]; then
+            APK_PATH=$(find . -name "*.apk" | head -n 1)
+          fi
+          echo "Found APK: $APK_PATH"
+          test -n "$APK_PATH" && test -s "$APK_PATH"
+          echo "apk_path=$APK_PATH" >> "$GITHUB_OUTPUT"
+
+      - name: Upload PANDU MOBILE APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PANDU-MOBILE-APK
+          path: ${{ steps.find_apk.outputs.apk_path }}
+          if-no-files-found: error
+          retention-days: 30
+          
