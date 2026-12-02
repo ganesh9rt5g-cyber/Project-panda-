@@ -56,6 +56,25 @@ jobs:
             fi
           fi
 
+      - name: Prepare app module directory if flattened in root
+        shell: bash
+        run: |
+          mkdir -p app/src/main/res
+          for f in *.kt; do
+            [ -e "$f" ] && mv -n "$f" app/src/main/
+          done
+          [ -f AndroidManifest.xml ] && mv -n AndroidManifest.xml app/src/main/
+          for f in *.xml; do
+            [ -e "$f" ] && [ "$f" != "AndroidManifest.xml" ] && mv -n "$f" app/src/main/res/
+          done
+          for d in drawable* mipmap* layout* values* raw* anim* menu* xml* font* navigation*; do
+            [ -d "$d" ] && mv -n "$d" app/src/main/res/
+          done
+          echo "Contents of app/:"
+          ls -la app/
+          echo "Contents of app/src/main/:"
+          ls -la app/src/main/
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
@@ -66,7 +85,7 @@ jobs:
             chmod +x ./gradlew
             ./gradlew assembleDebug --no-daemon --stacktrace
           else
-            echo "gradlew or gradle-wrapper.jar missing, falling back to system gradle..."
+            echo "gradlew or gradle-wrapper.jar missing, running gradle assembleDebug..."
             gradle assembleDebug --no-daemon --stacktrace
           fi
 
