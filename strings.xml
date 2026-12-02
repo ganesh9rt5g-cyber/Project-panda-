@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">PANDU MOBILE</string>
+    <string name="accessibility_service_label">PANDU Automation Agent</string>
+    <string name="accessibility_service_description">Allows PANDU MOBILE to perform hands-free scroll up/down and read on-screen text when requested by you.</string>
+    <string name="nav_bolo">Bolo</string>
+    <string name="nav_chat">Chat</string>
+    <string name="nav_apps">Apps</string>
+    <string name="nav_settings">Setting</string>
+    <string name="allow_floating">Allow Floating</string>
+    <string name="floating_active">Steve Floating ON</string>
+    <string name="notification_channel_name">Pandu Floating Agent</string>
+    <string name="vision_channel_name">Pandu Screen Vision</string>
+</resources>
